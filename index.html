@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بعجر استور</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,sans-serif;background:#faf7f5;color:#222;padding-bottom:70px}
+header{background:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5;box-shadow:0 1px 6px #0002}
+h1{font-size:20px;color:#b5476b}
+button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:#b5476b;color:#fff;font-size:15px}
+button:disabled{opacity:.5}
+#banner{background:#f6dfe7;text-align:center;padding:8px;font-size:14px}
+#banner:empty{display:none}
+#tabs{display:flex;gap:8px;overflow-x:auto;padding:12px}
+.tab{background:#fff;color:#444;border:1px solid #ddd;white-space:nowrap}
+.tab.on{background:#b5476b;color:#fff}
+#grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:0 12px}
+.card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px #0001;cursor:pointer}
+.card img,.noimg{width:100%;aspect-ratio:1;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:40px;background:#f3eef0}
+.inf{padding:8px;font-size:14px}
+.pr{color:#b5476b;font-weight:700}
+s{color:#999;font-size:12px}
+.empty{grid-column:1/-1;text-align:center;padding:40px;color:#888}
+#sheet{position:fixed;inset:0;background:#0008;z-index:10;display:flex;align-items:flex-end}
+#sheet[hidden],#wa[hidden]{display:none}
+.box{background:#fff;width:100%;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;position:relative}
+.x{position:absolute;top:8px;left:8px;background:#eee;color:#333;padding:6px 10px}
+.imgs{display:flex;gap:8px;overflow-x:auto;margin:24px 0 8px}
+.imgs img{height:260px;border-radius:10px}
+input,textarea{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px;font:inherit}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee}
+#wa{position:fixed;bottom:16px;left:16px;background:#25d366;border-radius:50%;width:52px;height:52px;display:flex;align-items:center;justify-content:center;font-size:26px;text-decoration:none;z-index:4}
+</style>
+</head>
+<body>
+<header><h1>🛍️ بعجر استور</h1><button id="cartBtn">🛒 <span id="cnt">0</span></button></header>
+<div id="banner"></div>
+<nav id="tabs"></nav>
+<main id="grid"></main>
+<div id="sheet" hidden><div class="box"><button class="x" onclick="closeSheet()">✕</button><div id="sheetBody"></div></div></div>
+<a id="wa" hidden target="_blank" rel="noopener">💬</a>
+<script>
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cats=[],prods=[],cat='all',cart=[];
+try{cart=JSON.parse(localStorage.getItem('cart')||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem('cart',JSON.stringify(cart))}catch(e){}$('cnt').textContent=cart.reduce((s,c)=>s+c.qty,0)};
+const imgs=p=>(p.product_images||[]).sort((a,b)=>a.sort_order-b.sort_order).map(i=>i.url);
+const price=p=>`${p.old_price?`<s>${esc(p.old_price)}</s> `:''}<span class="pr">${esc(p.price)} ج.م</span>`;
+
+async function load(){
+ const [c,p,s]=await Promise.all([
+  db.from('categories').select('*').eq('is_active',true).order('sort_order'),
+  db.from('products').select('*,product_images(url,sort_order)').eq('is_active',true).order('created_at',{ascending:false}),
+  db.from('site_settings').select('*')]);
+ cats=c.data||[];prods=p.data||[];
+ (s.data||[]).forEach(r=>{
+  if(r.key==='banner_text'&&r.value)$('banner').textContent=r.value;
+  if(r.key==='whatsapp'&&r.value){$('wa').href='https://wa.me/'+String(r.value).replace(/\D/g,'');$('wa').hidden=false}
+ });
+ render();
+}
+function render(){
+ $('tabs').innerHTML=[{id:'all',name:'الكل'},...cats].map(c=>`<button class="tab ${c.id===cat?'on':''}" data-c="${esc(c.id)}">${esc(c.name)}</button>`).join('');
+ const list=prods.filter(p=>cat==='all'||p.category_id===cat);
+ $('grid').innerHTML=list.length?list.map(p=>{const im=imgs(p)[0];return `<div class="card" data-p="${esc(p.id)}">${im?`<img src="${esc(im)}" loading="lazy">`:'<div class="noimg">🛍️</div>'}<div class="inf"><b>${esc(p.name)}</b><div>${price(p)}</div></div></div>`}).join(''):'<p class="empty">لا توجد منتجات حالياً</p>';
+}
+function openSheet(h){$('sheetBody').innerHTML=h;$('sheet').hidden=false}
+function closeSheet(){$('sheet').hidden=true}
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+
+function showProduct(id){
+ const p=prods.find(x=>x.id===id);if(!p)return;
+ openSheet(`<div class="imgs">${imgs(p).map(u=>`<img src="${esc(u)}">`).join('')}</div><h3>${esc(p.name)}</h3><p>${price(p)}</p><p style="margin:8px 0;white-space:pre-line">${esc(p.description)}</p>${p.stock>0?`<button data-add="${esc(p.id)}" style="width:100%">أضف للسلة 🛒</button>`:'<p style="color:#c00">نفدت الكمية</p>'}`);
+}
+function addCart(id){
+ const p=prods.find(x=>x.id===id);if(!p)return;
+ const c=cart.find(x=>x.id===id);
+ if(c){if(c.qty<p.stock)c.qty++}else cart.push({id,qty:1});
+ save();closeSheet();
+}
+function chg(id,d){
+ const c=cart.find(x=>x.id===id),p=prods.find(x=>x.id===id);if(!c||!p)return;
+ c.qty=Math.min(c.qty+d,p.stock);
+ if(c.qty<=0)cart=cart.filter(x=>x!==c);
+ save();showCart();
+}
+function showCart(){
+ const rows=cart.map(c=>({c,p:prods.find(x=>x.id===c.id)})).filter(r=>r.p);
+ if(!rows.length)return openSheet('<h3>السلة فاضية 🛒</h3>');
+ const total=Math.round(rows.reduce((s,r)=>s+r.p.price*r.c.qty,0)*100)/100;
+ openSheet(`<h3>سلة المشتريات</h3>${rows.map(r=>`<div class="row"><span>${esc(r.p.name)}<br><small>${esc(r.p.price)} ج.م</small></span><span><button data-q="${esc(r.p.id)}|-1">-</button> ${r.c.qty} <button data-q="${esc(r.p.id)}|1">+</button></span></div>`).join('')}
+ <h3 style="margin:10px 0">الإجمالي: ${total} ج.م</h3>
+ <input id="fn" placeholder="الاسم" maxlength="60"><input id="fp" placeholder="رقم الموبايل" type="tel" maxlength="15"><input id="fa" placeholder="العنوان بالتفصيل" maxlength="200"><textarea id="fnt" placeholder="ملاحظات (اختياري)" maxlength="300"></textarea>
+ <p id="msg" style="color:#c00"></p><button data-ok style="width:100%">تأكيد الطلب (الدفع عند الاستلام)</button>`);
+}
+async function order(btn){
+ const n=$('fn').value.trim(),ph=$('fp').value.trim(),ad=$('fa').value.trim(),nt=$('fnt').value.trim();
+ if(n.length<2||!/^[0-9+]{8,15}$/.test(ph)||ad.length<5)return $('msg').textContent='اكتب الاسم ورقم موبايل صحيح والعنوان';
+ const items=cart.map(c=>{const p=prods.find(x=>x.id===c.id);return p&&{product_id:p.id,name:p.name,price:p.price,qty:c.qty}}).filter(Boolean);
+ const total=Math.round(items.reduce((s,i)=>s+i.price*i.qty,0)*100)/100;
+ const id=crypto.randomUUID();
+ btn.disabled=true;
+ const o=await db.from('orders').insert({id,customer_name:n,phone:ph,address:ad,notes:nt,total});
+ if(o.error){btn.disabled=false;return $('msg').textContent='حصل خطأ، حاول تاني'}
+ const it=await db.from('order_items').insert(items.map(i=>({...i,order_id:id})));
+ if(it.error){btn.disabled=false;return $('msg').textContent='حصل خطأ، حاول تاني'}
+ cart=[];save();
+ openSheet('<h3>✅ تم استلام طلبك</h3><p style="margin-top:8px">هنتواصل معاك قريب لتأكيد الطلب.</p>');
+}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-c],[data-p],[data-q],[data-add],[data-ok]');if(!t)return;
+ const d=t.dataset;
+ if(d.c)(cat=d.c,render());
+ else if(d.p)showProduct(d.p);
+ else if(d.add!==undefined)addCart(d.add);
+ else if(d.q){const[i,n]=d.q.split('|');chg(i,+n)}
+ else if(d.ok!==undefined)order(t);
+});
+$('cartBtn').onclick=showCart;
+save();load();
+</script>
+</body>
+</html>
