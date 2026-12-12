@@ -33,7 +33,7 @@ function applySettings(){
 }
 function card(p){
  const im=imgs(p)[0],d=disc(p);
- return `<div class="card" data-p="${esc(p.id)}">${d?`<span class="bdg">-${d}%</span>`:''}${p.is_new?'<span class="bdg n">جديد</span>':''}${im?`<img src="${esc(im)}" loading="lazy" alt="">`:'<div class="noimg">🛍️</div>'}<div class="inf"><b>${esc(p.name)}</b><div>${price(p)}</div></div></div>`;
+ return `<div class="card" data-p="${esc(p.id)}">${d?`<span class="bdg">-${d}%</span>`:''}${p.is_new?'<span class="bdg n">جديد</span>':''}${p.stock<=0?'<span class="bdg so">نفدت</span>':''}${im?`<img src="${esc(im)}" loading="lazy" alt="">`:'<div class="noimg">🛍️</div>'}<div class="inf"><b>${esc(p.name)}</b><div>${price(p)}</div></div></div>`;
 }
 function sec(t,list){return list.length?`<h2 class="st">${t}</h2><div class="row">${list.slice(0,12).map(card).join('')}</div>`:''}
 function render(){
@@ -59,11 +59,15 @@ function showProduct(id){
  ${cl.length?`<b>اللون</b><div class="chips">${cl.map(s=>`<button class="chip" data-color="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}
  <p style="margin:8px 0;white-space:pre-line">${esc(p.description)}</p><p id="pm" class="err"></p>
  ${p.stock>0?`<button data-add="${esc(p.id)}" style="width:100%">أضف للسلة 🛒</button>`:'<p class="err">نفدت الكمية</p>'}`);
+ if(sz.length===1){sel.size=sz[0];document.querySelector('#sb [data-size]').classList.add('on')}
+ if(cl.length===1){sel.color=cl[0];document.querySelector('#sb [data-color]').classList.add('on')}
 }
 function addCart(id){
  const p=prods.find(x=>x.id===id);if(!p)return;
- if((p.sizes||[]).length&&!sel.size)return $('pm').textContent='اختاري المقاس';
- if((p.colors||[]).length&&!sel.color)return $('pm').textContent='اختاري اللون';
+ const so=document.querySelector('#sb [data-size].on'),co=document.querySelector('#sb [data-color].on');
+ sel.size=so?so.dataset.size:'';sel.color=co?co.dataset.color:'';
+ if((p.sizes||[]).length&&!sel.size)return $('pm').textContent='اختاري المقاس (اضغطي على الخيار)';
+ if((p.colors||[]).length&&!sel.color)return $('pm').textContent='اختاري اللون (اضغطي على الخيار)';
  const c=cart.find(x=>x.id===id&&x.size===sel.size&&x.color===sel.color);
  if(c){if(c.qty<p.stock)c.qty++}else cart.push({id,size:sel.size,color:sel.color,qty:1});
  save();closeSheet();toast('اتضاف للسلة ✅');
@@ -143,11 +147,18 @@ document.addEventListener('click',e=>{
  else if(d.copy!==undefined){try{navigator.clipboard.writeText(d.copy);toast('تم النسخ')}catch(x){}}
  else if(d.track!==undefined)showTrack();
  else if(d.trk!==undefined)track();
- else if(d.size!==undefined){sel.size=d.size;document.querySelectorAll('[data-size]').forEach(b=>b.classList.toggle('on',b===t))}
- else if(d.color!==undefined){sel.color=d.color;document.querySelectorAll('[data-color]').forEach(b=>b.classList.toggle('on',b===t))}
+ else if(d.size!==undefined){sel.size=d.size;$('pm').textContent='';document.querySelectorAll('[data-size]').forEach(b=>b.classList.toggle('on',b===t))}
+ else if(d.color!==undefined){sel.color=d.color;$('pm').textContent='';document.querySelectorAll('[data-color]').forEach(b=>b.classList.toggle('on',b===t))}
  else if(d.close!==undefined)closeSheet();
 });
 $('qs').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
 $('so').addEventListener('change',e=>{sortBy=e.target.value;render()});
 $('cartBtn').onclick=showCart;
-save();load();
+async function adminBtn(){
+ try{
+  const {data:{session}}=await db.auth.getSession();if(!session)return;
+  const {data:p}=await db.from('profiles').select('role').eq('id',session.user.id).single();
+  if(p&&p.role==='admin')$('adm').hidden=false;
+ }catch(e){}
+}
+save();load();adminBtn();

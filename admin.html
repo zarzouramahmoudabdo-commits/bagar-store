@@ -47,7 +47,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const say=m=>alert(m);
 const show=b=>{$('login').hidden=b;$('app').hidden=!b};
 const EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
-const split=s=>String(s||'').split(/[,،]/).map(x=>x.trim()).filter(Boolean).slice(0,15);
+const split=s=>String(s||'').split(/[,،–—|]+/).map(x=>x.trim()).filter(Boolean).slice(0,15);
 let tab='orders',editId=null,PL=[],CL=[],S={};
 
 async function login(){

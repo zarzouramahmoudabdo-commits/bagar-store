@@ -60,3 +60,7 @@ s{color:#999;font-size:12px}
 #wa{position:fixed;bottom:16px;left:16px;background:#25d366;border-radius:50%;width:54px;height:54px;display:flex;align-items:center;justify-content:center;font-size:27px;text-decoration:none;z-index:4}
 #toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:20px;z-index:20;font-size:14px}
 footer{text-align:center;color:var(--m);font-size:12px;padding:24px}
+.abtn{display:inline-flex;align-items:center;border-radius:12px;padding:8px 12px;font-size:15px;text-decoration:none;color:var(--t);background:#fff;border:1px solid #e5dde0}
+.chip.on::before{content:"✓ "}
+.bdg.so{background:#444;top:auto;bottom:62px}
+footer a{color:var(--m)}
