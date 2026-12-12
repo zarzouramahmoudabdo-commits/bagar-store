@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><script>window.onerror=function(m,s,l){alert("خطأ: "+m+" سطر "+l)};window.addEventListener("unhandledrejection",function(e){alert("خطأ: "+(e.reason&&e.reason.message||e.reason))})</script>
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -10,34 +10,45 @@
 <style>
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-body{font-family:system-ui,sans-serif;background:#f4f1f3;color:#222;padding-bottom:40px}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#f4f1f3;color:#222;padding-bottom:40px}
 header{background:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5;box-shadow:0 1px 6px #0002}
-button{cursor:pointer;border:0;border-radius:8px;padding:8px 12px;background:#b5476b;color:#fff;font-size:14px}
+button{cursor:pointer;border:0;border-radius:8px;padding:8px 12px;background:#b5476b;color:#fff;font:inherit;font-size:14px}
 button:disabled{opacity:.5}
 .d{background:#c0392b}
+.off{background:#ccc;color:#555}
 nav{display:flex;gap:6px;padding:10px;overflow-x:auto}
 nav button{background:#fff;color:#333;border:1px solid #ccc;white-space:nowrap}
-.box{background:#fff;margin:10px;padding:12px;border-radius:12px;box-shadow:0 1px 4px #0001}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-input,textarea,select{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px;font:inherit}
+.box{background:#fff;margin:10px;padding:12px;border-radius:12px;box-shadow:0 1px 4px #0001;line-height:1.8}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+input,textarea,select{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px;font:inherit;background:#fff}
+input[type=checkbox]{width:auto;margin:0 4px}
+input[type=color]{height:44px;padding:2px}
+label{font-size:14px;color:#555}
 #login{max-width:360px;margin:60px auto;padding:20px}
 li{margin-right:18px}
+.tag{display:inline-block;background:#f1e9ec;border-radius:6px;padding:0 8px;font-size:13px}
+.th{width:54px;height:54px;object-fit:cover;border-radius:8px;vertical-align:middle}
+#ov{position:fixed;inset:0;background:#000c;z-index:20;display:flex;align-items:center;justify-content:center;text-align:center;overflow:auto}
+#ov img{max-width:96vw;max-height:80vh;border-radius:8px;margin-bottom:10px}
 </style>
 </head>
 <body>
 <div id="login" class="box"><h2>دخول الأدمن</h2><input id="em" type="email" placeholder="الإيميل"><input id="pw" type="password" placeholder="الباسورد"><button onclick="login()" style="width:100%">دخول</button><p id="lmsg" style="color:#c00;margin-top:8px"></p></div>
 <div id="app" hidden>
 <header><b>لوحة التحكم</b><button onclick="out()">خروج</button></header>
-<nav><button data-t="orders">الطلبات</button><button data-t="products">المنتجات</button><button data-t="cats">الأقسام</button><button data-t="settings">الإعدادات</button></nav>
+<nav><button data-t="orders">الطلبات</button><button data-t="products">المنتجات</button><button data-t="cats">الأقسام</button><button data-t="settings">الموقع والإعدادات</button></nav>
 <div id="view"></div>
 </div>
+<div id="ov" hidden></div>
 <script>
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=m=>alert(m);
-let tab='orders';
 const show=b=>{$('login').hidden=b;$('app').hidden=!b};
+const EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+const split=s=>String(s||'').split(/[,،]/).map(x=>x.trim()).filter(Boolean).slice(0,15);
+let tab='orders',editId=null,PL=[],CL=[],S={};
 
 async function login(){
  $('lmsg').textContent='';
@@ -55,81 +66,171 @@ async function check(){
 async function out(){await db.auth.signOut();show(false)}
 async function go(t){
  tab=t;$('view').innerHTML='<p class="box">جاري التحميل...</p>';
- await ({orders:vOrders,products:vProducts,cats:vCats,settings:vSettings})[t]();
+ try{await ({orders:vOrders,products:vProducts,cats:vCats,settings:vSettings})[t]()}
+ catch(e){$('view').innerHTML='<p class="box">حصل خطأ: '+esc(e.message||e)+'</p>'}
 }
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
-async function tg(t,id,v){const {error}=await db.from(t).update({is_active:v}).eq('id',id);if(error)say(error.message);go(tab)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{editId=null;go(b.dataset.t)});
+async function upd(t,id,v){const {error}=await db.from(t).update(v).eq('id',id);if(error)say(error.message);return !error}
 async function del(t,id){if(!confirm('متأكد من الحذف؟'))return;const {error}=await db.from(t).delete().eq('id',id);if(error)say(error.message);go(tab)}
+async function upImg(bucket,f,prefix){
+ if(!EXT[f.type]||f.size>2*1024*1024)throw new Error('الصور لازم تكون JPG أو PNG أو WEBP وأقل من 2MB');
+ const path=(prefix||'')+crypto.randomUUID()+'.'+EXT[f.type];
+ const up=await db.storage.from(bucket).upload(path,f,{contentType:f.type});
+ if(up.error)throw up.error;
+ return db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+}
+async function setKeys(obj){
+ const rows=Object.entries(obj).map(([key,value])=>({key,value}));
+ const {error}=await db.from('site_settings').upsert(rows);
+ if(error)throw error;
+}
+async function loadS(){const {data}=await db.from('site_settings').select('*');S={};(data||[]).forEach(r=>S[r.key]=r.value)}
 
 /* الطلبات */
 const ST={pending:'جديد',confirmed:'مؤكد',shipped:'اتشحن',delivered:'اتسلم',cancelled:'ملغي'};
+const DS={pending:'العربون: بانتظار المراجعة',verified:'العربون: تم التأكيد ✅',rejected:'العربون: مرفوض'};
+const opts=(m,cur)=>Object.entries(m).map(([k,v])=>`<option value="${k}" ${k===cur?'selected':''}>${v}</option>`).join('');
 async function vOrders(){
- const {data}=await db.from('orders').select('*,order_items(*)').order('created_at',{ascending:false}).limit(100);
- $('view').innerHTML=(data||[]).map(o=>`<div class="box"><b>${esc(o.customer_name)}</b> - <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>${esc(o.address)}${o.notes?'<br>📝 '+esc(o.notes):''}<br><small>${new Date(o.created_at).toLocaleString('ar-EG')}</small>
- <ul>${o.order_items.map(i=>`<li>${esc(i.name)} × ${esc(i.qty)} = ${esc(i.price*i.qty)}</li>`).join('')}</ul>
- <b>الإجمالي: ${esc(o.order_items.reduce((s,i)=>s+i.price*i.qty,0))} ج.م</b><br>
- <select onchange="setSt('${o.id}',this.value)">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${k===o.status?'selected':''}>${v}</option>`).join('')}</select>
- <button class="d" onclick="del('orders','${o.id}')">حذف</button></div>`).join('')||'<p class="box">مفيش طلبات</p>';
+ const {data,error}=await db.from('orders').select('*,order_items(*)').order('created_at',{ascending:false}).limit(100);
+ if(error)throw error;
+ $('view').innerHTML=(data||[]).map(o=>`<div class="box"><div class="row"><b>${esc(o.customer_name)}</b><span class="tag">${esc(o.order_code)}</span></div>
+ <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> · ${o.delivery_type==='pickup'?'استلام من المكان':'توصيل'}<br>${esc(o.address)}${o.notes?'<br>📝 '+esc(o.notes):''}<br><small>${new Date(o.created_at).toLocaleString('ar-EG')}</small>
+ <ul>${o.order_items.map(i=>`<li>${esc(i.name)}${i.size?' · '+esc(i.size):''}${i.color?' · '+esc(i.color):''} × ${esc(i.qty)} = ${esc(i.price*i.qty)}</li>`).join('')}</ul>
+ <b>الإجمالي: ${esc(o.total)} ج.م</b> | العربون: <b>${esc(o.deposit_amount)} ج.م</b> ${o.payment_method?'('+esc(o.payment_method)+')':''}<br>
+ ${o.receipt_path?`<button data-rc="${esc(o.receipt_path)}">🧾 عرض الإيصال</button>`:'<small>لا يوجد إيصال</small>'}
+ <label>حالة العربون</label><select onchange="upd('orders','${o.id}',{deposit_status:this.value})">${opts(DS,o.deposit_status)}</select>
+ <label>حالة الطلب</label><select onchange="upd('orders','${o.id}',{status:this.value})">${opts(ST,o.status)}</select>
+ <button class="d" onclick="del('orders','${o.id}')">حذف الطلب</button></div>`).join('')||'<p class="box">مفيش طلبات</p>';
 }
-async function setSt(id,s){const {error}=await db.from('orders').update({status:s}).eq('id',id);if(error)say(error.message)}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-rc]');if(!b)return;
+ const {data,error}=await db.storage.from('receipts').createSignedUrl(b.dataset.rc,300);
+ if(error)return say(error.message);
+ $('ov').innerHTML=`<div><img src="${esc(data.signedUrl)}" alt=""><br><button onclick="$('ov').hidden=true">إغلاق</button></div>`;$('ov').hidden=false;
+});
 
 /* الأقسام */
 async function vCats(){
- const {data}=await db.from('categories').select('*').order('sort_order');
- $('view').innerHTML=`<div class="box"><input id="cn" placeholder="اسم القسم (مثلاً: فساتين)" maxlength="50"><button onclick="addCat()">➕ إضافة قسم</button></div>`+(data||[]).map(c=>`<div class="box row"><b>${esc(c.name)}</b><span><button onclick="tg('categories','${c.id}',${!c.is_active})">${c.is_active?'إخفاء':'إظهار'}</button> <button class="d" onclick="del('categories','${c.id}')">حذف</button></span></div>`).join('');
+ const {data,error}=await db.from('categories').select('*').order('sort_order');
+ if(error)throw error;
+ $('view').innerHTML=`<div class="box"><b>إضافة قسم</b><input id="cn" placeholder="اسم القسم (مثلاً: فساتين)" maxlength="50"><label>صورة القسم (اختياري)</label><input id="ci" type="file" accept="image/*"><button id="cb" onclick="addCat()">➕ إضافة قسم</button></div>`
+ +(data||[]).map(c=>`<div class="box row"><span>${c.image_url?`<img class="th" src="${esc(c.image_url)}" alt=""> `:''}<b>${esc(c.name)}</b> <small>ترتيب ${esc(c.sort_order)}</small></span><span><button onclick="renCat('${c.id}')">اسم</button> <button onclick="ordCat('${c.id}')">ترتيب</button> <button class="${c.is_active?'':'off'}" onclick="upd('categories','${c.id}',{is_active:${!c.is_active}}).then(()=>go('cats'))">${c.is_active?'ظاهر':'مخفي'}</button> <button class="d" onclick="del('categories','${c.id}')">حذف</button></span></div>`).join('');
 }
 async function addCat(){
- const n=$('cn').value.trim();if(!n)return;
- const {error}=await db.from('categories').insert({name:n,slug:'c-'+Date.now().toString(36)});
- if(error)say(error.message);go('cats');
+ const n=$('cn').value.trim();if(!n)return say('اكتب اسم القسم');
+ const b=$('cb');b.disabled=true;
+ try{
+  const f=$('ci').files[0];
+  const url=f?await upImg('product-images',f,'cats/'):null;
+  const {error}=await db.from('categories').insert({name:n,slug:'c-'+Date.now().toString(36),image_url:url,sort_order:Date.now()%100000});
+  if(error)throw error;
+ }catch(e){say(e.message)}
+ go('cats');
 }
+async function renCat(id){const n=prompt('الاسم الجديد');if(!n||!n.trim())return;await upd('categories',id,{name:n.trim()});go('cats')}
+async function ordCat(id){const n=prompt('رقم الترتيب (الأصغر يظهر الأول)');if(n===null||isNaN(n)||n==='')return;await upd('categories',id,{sort_order:parseInt(n)});go('cats')}
 
 /* المنتجات */
 async function vProducts(){
- const [c,p]=await Promise.all([db.from('categories').select('*'),db.from('products').select('*,product_images(url)').order('created_at',{ascending:false})]);
- $('view').innerHTML=`<div class="box"><select id="pc">${(c.data||[]).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
- <input id="pn" placeholder="اسم المنتج" maxlength="100"><input id="pp" type="number" step="0.01" min="0" placeholder="السعر"><input id="po" type="number" step="0.01" min="0" placeholder="السعر قبل الخصم (اختياري)"><input id="ps" type="number" min="0" placeholder="الكمية المتاحة"><textarea id="pd" placeholder="الوصف" maxlength="1000"></textarea><input id="pf" type="file" accept="image/*" multiple><button id="pb" onclick="addProd()">➕ إضافة منتج</button></div>`
- +(p.data||[]).map(x=>`<div class="box row"><span>${x.product_images[0]?`<img src="${esc(x.product_images[0].url)}" width="50"> `:''}<b>${esc(x.name)}</b><br>${esc(x.price)} ج.م | كمية: ${esc(x.stock)}</span><span><button onclick="ed('${x.id}')">تعديل</button> <button onclick="tg('products','${x.id}',${!x.is_active})">${x.is_active?'إخفاء':'إظهار'}</button> <button class="d" onclick="del('products','${x.id}')">حذف</button></span></div>`).join('');
+ const [c,p]=await Promise.all([db.from('categories').select('*').order('sort_order'),db.from('products').select('*,product_images(id,url,sort_order)').order('created_at',{ascending:false})]);
+ if(c.error)throw c.error;if(p.error)throw p.error;
+ CL=c.data||[];PL=p.data||[];
+ const e=editId?PL.find(x=>x.id===editId):null;
+ const v=(k)=>e?esc(e[k]):'';
+ $('view').innerHTML=`<div class="box"><b>${e?'تعديل منتج':'إضافة منتج'}</b>
+ <label>القسم</label><select id="pc">${CL.map(x=>`<option value="${x.id}" ${e&&e.category_id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+ <input id="pn" placeholder="اسم المنتج" maxlength="100" value="${v('name')}">
+ <input id="pp" type="number" step="0.01" min="0" placeholder="السعر" value="${v('price')}">
+ <input id="po" type="number" step="0.01" min="0" placeholder="السعر قبل الخصم (اختياري)" value="${v('old_price')}">
+ <input id="ps" type="number" min="0" placeholder="الكمية المتاحة" value="${v('stock')}">
+ <input id="pz" placeholder="المقاسات مفصولة بفاصلة (مثال: S,M,L,XL)" value="${e?esc((e.sizes||[]).join(', ')):''}">
+ <input id="pl" placeholder="الألوان مفصولة بفاصلة (مثال: أسود, بيج, وردي)" value="${e?esc((e.colors||[]).join(', ')):''}">
+ <textarea id="pd" placeholder="الوصف" maxlength="1000">${v('description')}</textarea>
+ <input id="px" type="number" placeholder="ترتيب الظهور (الأصغر أولاً)" value="${e?esc(e.sort_order):''}">
+ <label><input id="f1" type="checkbox" ${e&&e.is_featured?'checked':''}>⭐ مميز (يظهر في الرئيسية)</label><br>
+ <label><input id="f2" type="checkbox" ${e&&e.is_new?'checked':''}>🆕 وصل حديثاً</label><br>
+ <label><input id="f3" type="checkbox" ${e&&e.is_sale?'checked':''}>🏷️ عروض</label>
+ ${e?`<div>${e.product_images.map(i=>`<span><img class="th" src="${esc(i.url)}" alt=""><button class="d" onclick="delImg('${i.id}')">✕</button></span> `).join('')}</div>`:''}
+ <label>${e?'إضافة صور جديدة':'الصور'}</label><input id="pf" type="file" accept="image/*" multiple>
+ <button id="pb" onclick="saveProd()">${e?'💾 حفظ التعديل':'➕ إضافة منتج'}</button> ${e?'<button class="off" onclick="editId=null;go(\'products\')">إلغاء</button>':''}</div>`
+ +PL.map(x=>`<div class="box row"><span>${x.product_images[0]?`<img class="th" src="${esc(x.product_images[0].url)}" alt=""> `:''}<b>${esc(x.name)}</b><br>${esc(x.price)} ج.م | كمية: ${esc(x.stock)}</span>
+ <span><button class="${x.is_featured?'':'off'}" onclick="flag('${x.id}','is_featured',${!x.is_featured})">⭐</button> <button class="${x.is_new?'':'off'}" onclick="flag('${x.id}','is_new',${!x.is_new})">🆕</button> <button class="${x.is_sale?'':'off'}" onclick="flag('${x.id}','is_sale',${!x.is_sale})">🏷️</button>
+ <button onclick="editId='${x.id}';go('products');scrollTo(0,0)">تعديل</button> <button class="${x.is_active?'':'off'}" onclick="flag('${x.id}','is_active',${!x.is_active})">${x.is_active?'ظاهر':'مخفي'}</button> <button class="d" onclick="del('products','${x.id}')">حذف</button></span></div>`).join('');
 }
-async function addProd(){
+async function flag(id,k,val){await upd('products',id,{[k]:val});go('products')}
+async function delImg(id){if(!confirm('حذف الصورة؟'))return;const {error}=await db.from('product_images').delete().eq('id',id);if(error)say(error.message);go('products')}
+async function saveProd(){
  const b=$('pb'),n=$('pn').value.trim(),pr=parseFloat($('pp').value);
  if(!n||isNaN(pr)||pr<0)return say('اكتب الاسم والسعر');
  const files=[...$('pf').files];
- for(const f of files)if(!f.type.startsWith('image/')||f.size>2*1024*1024)return say('صور فقط وكل صورة أقل من 2MB');
+ for(const f of files)if(!EXT[f.type]||f.size>2*1024*1024)return say('الصور لازم تكون JPG أو PNG أو WEBP وأقل من 2MB');
  b.disabled=true;
- const {data,error}=await db.from('products').insert({category_id:$('pc').value||null,name:n,price:pr,old_price:parseFloat($('po').value)||null,stock:parseInt($('ps').value)||0,description:$('pd').value.trim()}).select().single();
- if(error){b.disabled=false;return say(error.message)}
- let i=0;
- for(const f of files){
-  const ext=(f.name.split('.').pop().replace(/[^a-z0-9]/gi,'').slice(0,5))||'jpg';
-  const path=crypto.randomUUID()+'.'+ext;
-  const up=await db.storage.from('product-images').upload(path,f,{contentType:f.type});
-  if(up.error){say('فشل رفع صورة: '+up.error.message);continue}
-  const url=db.storage.from('product-images').getPublicUrl(path).data.publicUrl;
-  await db.from('product_images').insert({product_id:data.id,url,sort_order:i++});
- }
+ const row={category_id:$('pc').value||null,name:n,price:pr,old_price:parseFloat($('po').value)||null,stock:parseInt($('ps').value)||0,
+  description:$('pd').value.trim(),sizes:split($('pz').value),colors:split($('pl').value),sort_order:parseInt($('px').value)||0,
+  is_featured:$('f1').checked,is_new:$('f2').checked,is_sale:$('f3').checked};
+ try{
+  let pid=editId,start=0;
+  if(editId){
+   const {error}=await db.from('products').update(row).eq('id',editId);if(error)throw error;
+   const cur=PL.find(x=>x.id===editId);start=cur?cur.product_images.length:0;
+  }else{
+   const {data,error}=await db.from('products').insert(row).select().single();if(error)throw error;pid=data.id;
+  }
+  let i=start;
+  for(const f of files){
+   const url=await upImg('product-images',f,'');
+   const {error}=await db.from('product_images').insert({product_id:pid,url,sort_order:i++});if(error)throw error;
+  }
+  editId=null;
+ }catch(e){say(e.message||e)}
  go('products');
 }
-async function ed(id){
- const pr=prompt('السعر الجديد (سيبه فاضي لو مش عاوز تغيره)');
- const st=prompt('الكمية الجديدة (سيبه فاضي لو مش عاوز تغيره)');
- const u={};
- if(pr&&!isNaN(pr))u.price=+pr;
- if(st&&!isNaN(st))u.stock=parseInt(st);
- if(!Object.keys(u).length)return;
- const {error}=await db.from('products').update(u).eq('id',id);
- if(error)say(error.message);go('products');
-}
 
-/* الإعدادات */
+/* الموقع والإعدادات */
 async function vSettings(){
- const {data}=await db.from('site_settings').select('*');
- const s={};(data||[]).forEach(r=>s[r.key]=r.value);
- $('view').innerHTML=`<div class="box"><label>رسالة الشريط العلوي</label><input id="sb" value="${esc(s.banner_text)}" maxlength="150"><label>رقم واتساب (بكود الدولة، مثال: 201012345678)</label><input id="sw" value="${esc(s.whatsapp)}" maxlength="15"><button onclick="saveSet()">حفظ</button></div>`;
+ await loadS();
+ const th=S.theme||{},pm=Array.isArray(S.payment_methods)?S.payment_methods:[],bn=Array.isArray(S.banners)?S.banners:[];
+ const rows=[0,1,2].map(i=>pm[i]||{name:'',number:'',enabled:false});
+ $('view').innerHTML=`<div class="box"><b>الموقع</b>
+ <label>اسم المتجر</label><input id="sn" value="${esc(S.store_name)}" maxlength="40">
+ <label>رسالة الشريط العلوي</label><input id="sb" value="${esc(S.banner_text)}" maxlength="150">
+ <label>رقم واتساب (بكود الدولة، مثال: 201012345678)</label><input id="sw" value="${esc(S.whatsapp)}" maxlength="15">
+ <label>اللون الأساسي</label><input id="c1" type="color" value="${esc(th.primary||'#b5476b')}">
+ <label>اللون الثانوي (ذهبي)</label><input id="c2" type="color" value="${esc(th.accent||'#c9a24b')}"></div>
+ <div class="box"><b>العربون (جدية الحجز)</b>
+ <select id="dt"><option value="percent" ${S.deposit_type!=='fixed'?'selected':''}>نسبة من الإجمالي %</option><option value="fixed" ${S.deposit_type==='fixed'?'selected':''}>مبلغ ثابت (ج.م)</option></select>
+ <input id="dv" type="number" min="0" step="0.01" value="${esc(S.deposit_value??20)}" placeholder="القيمة"></div>
+ <div class="box"><b>طرق الدفع (للعربون)</b>${rows.map((m,i)=>`<div style="border-top:1px solid #eee;padding-top:6px"><input id="pn${i}" placeholder="الاسم (مثال: فودافون كاش)" value="${esc(m.name)}" maxlength="30"><input id="pu${i}" placeholder="الرقم" value="${esc(m.number)}" maxlength="30"><label><input id="pe${i}" type="checkbox" ${m.enabled?'checked':''}>مفعّلة</label></div>`).join('')}</div>
+ <div class="box"><button onclick="saveSet()" style="width:100%">💾 حفظ كل الإعدادات</button></div>
+ <div class="box"><b>بانرات الصفحة الرئيسية</b>
+ <input id="bt" placeholder="عنوان البانر" maxlength="60"><input id="bs" placeholder="سطر تحت العنوان" maxlength="100"><label>صورة البانر (عريضة)</label><input id="bf" type="file" accept="image/*"><button id="bb" onclick="addBanner()">➕ إضافة بانر</button></div>`
+ +bn.map((b,i)=>`<div class="box row"><span><img class="th" src="${esc(b.url)}" alt=""> <b>${esc(b.title)}</b></span><button class="d" onclick="delBanner(${i})">حذف</button></div>`).join('');
 }
 async function saveSet(){
- const {error}=await db.from('site_settings').upsert([{key:'banner_text',value:$('sb').value.trim()},{key:'whatsapp',value:$('sw').value.trim()}]);
- say(error?error.message:'تم الحفظ ✅');
+ const hex=/^#[0-9a-f]{6}$/i,c1=$('c1').value,c2=$('c2').value;
+ if(!hex.test(c1)||!hex.test(c2))return say('لون غير صحيح');
+ const pm=[0,1,2].map(i=>({id:'m'+i,name:$('pn'+i).value.trim(),number:$('pu'+i).value.trim(),enabled:$('pe'+i).checked})).filter(m=>m.name);
+ try{
+  await setKeys({store_name:$('sn').value.trim(),banner_text:$('sb').value.trim(),whatsapp:$('sw').value.trim(),theme:{primary:c1,accent:c2},
+   deposit_type:$('dt').value,deposit_value:parseFloat($('dv').value)||0,payment_methods:pm});
+  say('تم الحفظ ✅');
+ }catch(e){say(e.message||e)}
+}
+async function addBanner(){
+ const f=$('bf').files[0];if(!f)return say('اختار صورة البانر');
+ const b=$('bb');b.disabled=true;
+ try{
+  const url=await upImg('product-images',f,'banners/');
+  await loadS();
+  const bn=(Array.isArray(S.banners)?S.banners:[]).concat([{url,title:$('bt').value.trim(),sub:$('bs').value.trim()}]).slice(0,10);
+  await setKeys({banners:bn});
+ }catch(e){say(e.message||e)}
+ go('settings');
+}
+async function delBanner(i){
+ if(!confirm('حذف البانر؟'))return;
+ try{await loadS();const bn=(Array.isArray(S.banners)?S.banners:[]).filter((_,k)=>k!==i);await setKeys({banners:bn})}catch(e){say(e.message||e)}
+ go('settings');
 }
 db.auth.getSession().then(({data})=>data.session?check():show(false));
 </script>
