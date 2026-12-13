@@ -68,7 +68,7 @@ function showCheckout(){
  <div class="card2"><h3>ملخص طلبك</h3>${rows.map(r=>{const im=imgs(r.p)[0];return `<div class="ci2">${im?`<img src="${esc(im)}" alt="">`:'<div class="noimg">🛍️</div>'}<div><b>${esc(r.p.name)}</b><small>${esc(vtxt(r.c))}</small><div>${esc(r.p.price)} ج.م</div><div class="st2"><button data-q="${r.i}|-1">−</button><span>${r.c.qty}</span><button data-q="${r.i}|1">+</button></div></div><button class="xb" data-del="${r.i}">${IC.trash}</button></div>`}).join('')}
  <div class="tr"><span>المنتجات</span><span>${t} ج.م</span></div><div class="tr"><span>عربون جدية الحجز</span><span>${d} ج.م</span></div><div class="tr"><span>الباقي عند الاستلام</span><span>${r2(t-d)} ج.م</span></div><div class="tr t"><span>الإجمالي</span><span>${t} ج.م</span></div>
  <a style="display:block;margin-top:10px;font-weight:700;color:var(--p)" data-close>+ إضافة منتجات أخرى</a></div>
- <div class="card2"><h3>بيانات التوصيل</h3>
+ <div class="card2"><h3>بيانات التوصيل</h3><div class="note">🚚 مدة التوصيل: <b>${delTxt()}</b></div>
  <div class="rad"><label><input type="radio" name="dl" value="delivery" checked><span>🚚 توصيل</span></label><label><input type="radio" name="dl" value="pickup"><span>🏬 استلام من المكان</span></label></div>
  <label>الاسم</label><input id="fn1" placeholder="ادخلي اسمك" maxlength="60" autocomplete="name">
  <label>رقم الهاتف</label><input id="fp1" type="tel" placeholder="01xxxxxxxxx" maxlength="15" autocomplete="tel">
@@ -103,10 +103,10 @@ async function order(btn){
  const addr=dl==='pickup'?'استلام من المكان':(gv+' - '+ad),notes=[ph2?'هاتف آخر: '+ph2:'',nt].filter(Boolean).join(' | ');
  const {data,error}=await db.rpc('place_order',{p_name:n,p_phone:ph,p_address:addr,p_notes:notes,p_delivery:dl,p_method:method,p_receipt:path,
   p_items:cart.map(c=>({product_id:c.id,qty:c.qty,size:c.size||null,color:c.color||null}))});
- if(error||!data){btn.disabled=false;const m=(error&&error.message)||'';return msg.textContent=/out of stock/.test(m)?'الكمية المطلوبة غير متوفرة':/unavailable/.test(m)?'منتج في السلة لم يعد متاحاً':'حصل خطأ، حاولي تاني'}
+ if(error||!data){btn.disabled=false;const m=(error&&error.message)||'';return msg.textContent=/out of stock/.test(m)?'الكمية المطلوبة غير متوفرة':/too many/.test(m)?'عدد الطلبات كتير، حاولي بعد شوية أو كلمينا على واتساب':/too many/.test(m)?'عدد الطلبات كتير، حاولي بعد شوية أو كلمينا على واتساب':/unavailable/.test(m)?'منتج في السلة لم يعد متاحاً':'حصل خطأ، حاولي تاني'}
  cart=[];updCnt();sv('lastCode',data.code);
  const wa=S.whatsapp?`<a class="bt o" target="_blank" rel="noopener" href="https://wa.me/${esc(String(S.whatsapp).replace(/\D/g,''))}?text=${encodeURIComponent('مرحباً، أنا '+n+' ورقم طلبي '+data.code)}">💬 كلمينا على واتساب</a>`:'';
- openOv(`<div class="ok"><div class="tick">✓</div><h2>تم استلام طلبك 🎉</h2><p style="color:var(--m)">رقم طلبك</p><div class="code">${esc(data.code)}</div><p>الإجمالي: <b>${esc(data.total)} ج.م</b><br>العربون: <b>${esc(data.deposit)} ج.م</b></p><p style="color:var(--m);margin-top:8px">هنراجع الإيصال ونأكد الطلب ونتواصل معاكي قريب. احتفظي برقم الطلب لتتبعه.</p><div class="gap"><button class="bt" data-track>📦 تتبع الطلب</button>${wa}<button class="bt o" data-close>العودة للمتجر</button></div></div>`);
+ openOv(`<div class="ok"><div class="tick">✓</div><h2>تم استلام طلبك 🎉</h2><p style="color:var(--m)">رقم طلبك</p><div class="code">${esc(data.code)}</div><p>الإجمالي: <b>${esc(data.total)} ج.م</b><br>العربون: <b>${esc(data.deposit)} ج.م</b></p><p style="color:var(--m);margin-top:8px">هنراجع الإيصال ونأكد الطلب ونتواصل معاكي قريب. احتفظي برقم الطلب لتتبعه.</p><p style="margin-top:8px">🚚 مدة التوصيل المتوقعة: <b>${delTxt()}</b></p><div class="gap"><button class="bt" data-track>📦 تتبع الطلب</button>${wa}<button class="bt o" data-close>العودة للمتجر</button></div></div>`);
 }
 function showTrack(){
  closeDr();

@@ -7,6 +7,7 @@ const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const ar2en=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 let cats=[],prods=[],S={},cat='all',q='',sortBy='new',page=1,cart=ld('cart',[]),wish=ld('wish',[]),sel={size:'',color:''},qty=1,curP=null,isAdmin=false,ovOpen=false,ht=null;
 const PER=12;
+const delTxt=()=>S.delivery_text||'من أسبوع إلى 10 أيام';
 const IC={
  back:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
  close:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -49,7 +50,7 @@ function applySettings(){
 function buildHero(name){
  const bs=(Array.isArray(S.banners)?S.banners:[]).filter(b=>/^https:\/\//.test(b.url||''));
  clearInterval(ht);
- if(!bs.length){$('hero').innerHTML=`<div class="hero0"><img class="hl" src="logo.svg" alt=""><h1>${esc(name)}</h1><small>BAGAR STORE</small><p>ستايلك يبدأ من هنا ✨</p><button class="bt sm" data-go="allsec">تسوقي الآن</button></div>`;return}
+ if(!bs.length){$('hero').innerHTML=`<div class="hero0"><img class="hl" src="logo.svg" alt=""><h1>${esc(name)}</h1><small>BAGAR STORE</small><p>ستايلك يبدأ من هنا ✨</p><p style="font-size:14px;margin-top:-8px">ملابس · هوم وير · شوزات · شنط</p><button class="bt sm" data-go="allsec">تسوقي الآن</button></div>`;return}
  $('hero').innerHTML=`<div class="hs" id="hs">${bs.map(b=>`<div class="hsl"><img src="${esc(b.url)}" alt="">${b.title||b.sub?`<div><b>${esc(b.title)}</b>${esc(b.sub)}</div>`:''}</div>`).join('')}</div>${bs.length>1?`<div class="dots" id="hdt">${bs.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}`;
  if(bs.length>1)heroAuto(bs.length);
 }
@@ -114,7 +115,7 @@ function showProduct(id){
  ${cl.length?`<label>اللون: <span id="selC">${esc(sel.color||'اختاري اللون')}</span></label><div class="sws">${cl.map(c=>swatch(c,sel.color)).join('')}</div>`:''}
  ${sz.length?`<label>المقاس: <span id="selS">${esc(sel.size||'اختاري المقاس')}</span></label><div class="sws">${sz.map(s=>`<button class="chip${s===sel.size?' on':''}" data-size="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}
  <label>الكمية</label><div class="st2"><button data-qty="-1">−</button><span id="qv">1</span><button data-qty="1">+</button></div>
- <div class="note" id="dn"></div><p class="err" id="pe"></p>
+ <div class="note" id="dn"></div><div class="note">🚚 مدة التوصيل: <b>${delTxt()}</b></div><p class="err" id="pe"></p>
  ${p.stock>0?`<div class="gap"><button class="bt o" data-add="${esc(p.id)}">أضف إلى السلة 🛒</button><button class="bt" data-buy="${esc(p.id)}">اضغط هنا للشراء</button></div>`:'<p class="err">نفدت الكمية حالياً</p>'}
  <p class="dtx">${esc(p.description)}</p></div>
  ${rel.length?`<h2 class="stt">منتجات مشابهة</h2><div class="hs2">${rel.map(card).join('')}</div>`:''}`);
