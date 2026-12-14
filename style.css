@@ -178,3 +178,13 @@ a.bt,.mi,footer a{text-decoration:none}
 .soc .ig{background:linear-gradient(45deg,#f9a03f,#e1306c,#833ab4)}
 .soc .wg{background:#25d366}
 footer{padding-bottom:84px}
+#fwa{display:none}
+.soc{position:fixed;left:24px;bottom:16px;z-index:25;flex-direction:column;flex-wrap:nowrap;gap:7px;margin:0}
+.soc a{width:34px;height:34px;box-shadow:0 3px 10px #0003}
+.soc a svg{width:17px;height:17px}
+.soc .tt{background:#111}
+.soc .tt svg{fill:#fff;stroke:none}
+#wa{width:50px;height:50px;bottom:calc(16px + var(--n,0)*41px + 4px)}
+#wa svg{width:28px;height:28px}
+footer{padding-bottom:40px}
+footer small{padding-left:64px}

@@ -140,10 +140,13 @@ function updNote(){
 const SOC=[
  ['facebook','fb','فيسبوك','<svg viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>'],
  ['instagram','ig','انستجرام','<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/></svg>'],
+ ['tiktok','tt','تيك توك','<svg viewBox="0 0 24 24"><path d="M19.6 6.7a4.8 4.8 0 0 1-3-1.600A4.800 4.800 0 0 1 15.400 2h-3.300v13.400a2.800 2.800 0 1 1-2-2.700V9.300a6.100 6.100 0 1 0 5.300 6.100V8.700a8 8 0 0 0 4.700 1.500V6.900z"/></svg>'],
  ['wa_group','wg','جروب واتساب','<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>']
 ];
 function buildSocial(){
  const o=S.social||{},el=$('soc');
  if(!el)return;
- el.innerHTML=SOC.filter(x=>/^https:\/\//.test(o[x[0]]||'')).map(x=>`<a class="${x[1]}" href="${esc(o[x[0]])}" target="_blank" rel="noopener noreferrer" aria-label="${x[2]}" title="${x[2]}">${x[3]}</a>`).join('');
+ const L=SOC.filter(x=>/^https:\/\//.test(o[x[0]]||''));
+ document.documentElement.style.setProperty('--n',L.length);
+ el.innerHTML=L.map(x=>`<a class="${x[1]}" href="${esc(o[x[0]])}" target="_blank" rel="noopener noreferrer" aria-label="${x[2]}" title="${x[2]}">${x[3]}</a>`).join('');
 }
