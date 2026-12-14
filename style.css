@@ -188,3 +188,5 @@ footer{padding-bottom:84px}
 #wa svg{width:28px;height:28px}
 footer{padding-bottom:40px}
 footer small{padding-left:64px}
+#wa{width:34px;height:34px;left:24px;bottom:calc(16px + var(--n,0)*41px)}
+#wa svg{width:20px;height:20px}
