@@ -171,3 +171,10 @@ footer small{display:block;text-align:center;color:#8e7f80;margin-top:8px}
 .hb2.on svg{fill:var(--p);stroke:var(--p)}
 .bdg,.dsc{direction:ltr}
 a.bt,.mi,footer a{text-decoration:none}
+.soc{display:flex;gap:10px;margin:8px 0 6px;flex-wrap:wrap}
+.soc a{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;padding:0;color:#fff}
+.soc a svg{width:22px;height:22px}
+.soc .fb{background:#1877f2}
+.soc .ig{background:linear-gradient(45deg,#f9a03f,#e1306c,#833ab4)}
+.soc .wg{background:#25d366}
+footer{padding-bottom:84px}

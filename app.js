@@ -45,7 +45,7 @@ function applySettings(){
  if(S.footer_text)$('fd').textContent=S.footer_text;
  if(S.banner_text)$('ann').textContent=S.banner_text;
  if(S.whatsapp){const u='https://wa.me/'+String(S.whatsapp).replace(/\D/g,'');$('wa').href=u;$('wa').hidden=false;$('fwa').href=u;$('fwa').hidden=false}
- buildHero(name);
+ buildHero(name);buildSocial();
 }
 function buildHero(name){
  const bs=(Array.isArray(S.banners)?S.banners:[]).filter(b=>/^https:\/\//.test(b.url||''));
@@ -136,4 +136,14 @@ function updNote(){
  const n=$('dn');if(!n||!curP)return;
  const t=r2(curP.price*qty),d=dep(t);
  n.innerHTML=d>0?`💳 عربون جدية الحجز: <b>${d} ج.م</b> والباقي <b>${r2(t-d)} ج.م</b> عند الاستلام`:'💵 الدفع عند الاستلام';
+}
+const SOC=[
+ ['facebook','fb','فيسبوك','<svg viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>'],
+ ['instagram','ig','انستجرام','<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/></svg>'],
+ ['wa_group','wg','جروب واتساب','<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>']
+];
+function buildSocial(){
+ const o=S.social||{},el=$('soc');
+ if(!el)return;
+ el.innerHTML=SOC.filter(x=>/^https:\/\//.test(o[x[0]]||'')).map(x=>`<a class="${x[1]}" href="${esc(o[x[0]])}" target="_blank" rel="noopener noreferrer" aria-label="${x[2]}" title="${x[2]}">${x[3]}</a>`).join('');
 }
