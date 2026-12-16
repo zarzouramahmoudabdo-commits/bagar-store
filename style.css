@@ -191,3 +191,55 @@ footer{padding-bottom:40px}
 footer small{padding-left:64px}
 #wa{width:34px;height:34px;left:24px;bottom:calc(16px + var(--n,0)*41px)}
 #wa svg{width:20px;height:20px}
+
+/* ===== POLISH v1: motion + premium feel ===== */
+html{scroll-padding-top:76px;-webkit-text-size-adjust:100%}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:var(--p);color:#fff}
+.stt,.pi h1{text-wrap:balance}
+#ov,.dpb{overscroll-behavior:contain}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes heart{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
+@keyframes shine{0%,70%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+@keyframes toastin{from{opacity:0;transform:translateX(-50%) translateY(-14px)}}
+@keyframes prog{to{transform:scaleX(1)}}
+.pc.rv{transition:opacity .5s,transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.pc:active{transform:scale(.97)}
+.pc:active .im img{transform:scale(1.06)}
+@media(hover:hover){.pc:hover{transform:translateY(-4px);box-shadow:0 16px 32px #b5476b26}}
+.im img{animation:fi .6s both}
+#ov{animation-duration:.45s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+@keyframes up{from{transform:translateY(60px) scale(.98);opacity:0}}
+#ovc .pi>*{animation:rise .5s cubic-bezier(.16,1,.3,1) both}
+#ovc .pi>:nth-child(1){animation-delay:.08s}
+#ovc .pi>:nth-child(2){animation-delay:.14s}
+#ovc .pi>:nth-child(3){animation-delay:.2s}
+#ovc .pi>:nth-child(4){animation-delay:.26s}
+#ovc .pi>:nth-child(5){animation-delay:.32s}
+#ovc .pi>:nth-child(n+6){animation-delay:.38s}
+.gs img{animation:fi .5s both}
+.bt{position:relative;overflow:hidden}
+.bt:not(:disabled):active{transform:scale(.97)}
+.bt:not(.o):not(:disabled)::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff40 50%,transparent 65%);transform:translateX(-130%);animation:shine 4.5s infinite;pointer-events:none}
+.sw,.chip{transition:transform .2s,box-shadow .2s,background .2s}
+.sw:active,.chip:active{transform:scale(.9)}
+.sw.on{transform:scale(1.1)}
+.hb{transition:transform .2s}
+.hb:active{transform:scale(.85)}
+.hb.on svg,.hb2.on svg{animation:heart .45s}
+.cc .ci{transition:transform .25s,border-color .25s,box-shadow .25s}
+.cc:active .ci{transform:scale(.92)}
+.cc.on .ci{box-shadow:0 6px 18px #b5476b40}
+.soc a{transition:transform .2s;animation:rise .5s both}
+.soc a:nth-child(2){animation-delay:.08s}
+.soc a:nth-child(3){animation-delay:.16s}
+.soc a:nth-child(4){animation-delay:.24s}
+.soc a:active{transform:scale(.88)}
+@media(hover:hover){.soc a:hover{transform:translateY(-3px) scale(1.1)}}
+#toast{animation:toastin .4s cubic-bezier(.16,1,.3,1)}
+.dbg{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+@supports(animation-timeline:scroll()){
+ body::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;z-index:100;pointer-events:none;background:linear-gradient(90deg,var(--p),var(--a));transform:scaleX(0);transform-origin:100% 50%;animation:prog linear both;animation-timeline:scroll(root)}
+}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* ===== /POLISH v1 ===== */
