@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /admin.html
-Sitemap: https://bagar-store.netlify.app/sitemap.xml
+Sitemap: https://bagar-store.bagarfashion.workers.dev/sitemap.xml
