@@ -1,20 +1,13 @@
-// الاستاند: عدّلي الأسماء، وحطي في id رقم المنتج عشان الزرار يفتحه
-(()=>{
-const items=[
-  {img:'rack1.webp',name:'عباية نبيتي مطرزة',id:''},
-  {img:'rack2.webp',name:'عباية سودا بتطريز ورد',id:''},
-  {img:'rack3.webp',name:'طقم قطيفة أخضر',id:''},
-  {img:'rack4.webp',name:'جاكيت جينز أوفر',id:''},
-  {img:'rack5.webp',name:'ترانش قصير بيج',id:''},
-  {img:'rack6.webp',name:'كارديجان بني بكرانيش',id:''},
-  {img:'rack7.webp',name:'بلوفر بينك مقلم',id:''},
-  {img:'rack8.webp',name:'ترانش جلد بني',id:''},
-  {img:'rack9.webp',name:'جاكيت منقوش بكابيشون',id:''}
-];
+// صور الاستاند بتتعدل من لوحة التحكم
+(async()=>{
+let items=[1,2,3,4,5,6,7,8,9].map(i=>({url:'rack'+i+'.webp',id:''}));
+try{const {data}=await db.from('site_settings').select('value').eq('key','rack').maybeSingle();if(data&&Array.isArray(data.value))items=data.value}catch(e){}
+items=items.filter(x=>/^(https:\/\/|rack\d\.webp$)/.test(x.url||''));
+if(!items.length){document.getElementById('rack').hidden=true;return}
 const rail=document.getElementById('rail'),btn=document.getElementById('rackBtn'),N=items.length;
 let cur=0,x0=null,moved=false;
 const els=items.map((it,i)=>{const e=document.createElement('div');e.className='g';
-e.innerHTML='<svg class="hg" viewBox="0 0 160 62"><path d="M80 36V28C80 22 90 21 90 12A9 9 0 0 0 72 12" fill="none" stroke="#9a9da3" stroke-width="3" stroke-linecap="round"/><path d="M72 36Q80 31 88 36C108 46 137 49 153 57Q154 62 147 61C123 56 100 52 80 46C60 52 37 56 13 61Q6 62 7 57C23 49 52 46 72 36Z" fill="#b88a5e" stroke="#8f643f"/></svg><img src="'+it.img+'" alt="'+it.name+'">';
+e.innerHTML='<svg class="hg" viewBox="0 0 160 62"><path d="M80 36V28C80 22 90 21 90 12A9 9 0 0 0 72 12" fill="none" stroke="#9a9da3" stroke-width="3" stroke-linecap="round"/><path d="M72 36Q80 31 88 36C108 46 137 49 153 57Q154 62 147 61C123 56 100 52 80 46C60 52 37 56 13 61Q6 62 7 57C23 49 52 46 72 36Z" fill="#b88a5e" stroke="#8f643f"/></svg><img alt="">';e.querySelector('img').src=it.url;
 e.onclick=()=>{if(!moved)go(i)};rail.append(e);return e});
 function go(i){cur=(i%N+N)%N;els.forEach((e,j)=>{let o=(j-cur+N)%N;if(o>N/2)o-=N;const a=Math.abs(o),s=Math.sign(o);
 e.style.transform=o?`translateX(${o*48+s*40}px) rotateY(${-s*68}deg) scale(.85)`:'translateZ(60px)';
