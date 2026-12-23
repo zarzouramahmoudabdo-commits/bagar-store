@@ -103,7 +103,7 @@ async function order(btn){
  const addr=dl==='pickup'?'استلام من المكان':(gv+' - '+ad),notes=[ph2?'هاتف آخر: '+ph2:'',nt].filter(Boolean).join(' | ');
  const {data,error}=await db.rpc('place_order',{p_name:n,p_phone:ph,p_address:addr,p_notes:notes,p_delivery:dl,p_method:method,p_receipt:path,
   p_items:cart.map(c=>({product_id:c.id,qty:c.qty,size:c.size||null,color:c.color||null}))});
- if(error||!data){btn.disabled=false;const m=(error&&error.message)||'';return msg.textContent=/out of stock/.test(m)?'الكمية المطلوبة غير متوفرة':/too many/.test(m)?'عدد الطلبات كتير، حاولي بعد شوية أو كلمينا على واتساب':/too many/.test(m)?'عدد الطلبات كتير، حاولي بعد شوية أو كلمينا على واتساب':/unavailable/.test(m)?'منتج في السلة لم يعد متاحاً':'حصل خطأ، حاولي تاني'}
+ if(error||!data){btn.disabled=false;const m=(error&&error.message)||'';return msg.textContent=/out of stock/.test(m)?'الكمية المطلوبة غير متوفرة':/too many/.test(m)?'عدد الطلبات كتير، حاولي بعد شوية أو كلمينا على واتساب':/unavailable/.test(m)?'منتج في السلة لم يعد متاحاً':'حصل خطأ، حاولي تاني'}
  cart=[];updCnt();sv('lastCode',data.code);
  const wa=S.whatsapp?`<a class="bt o" target="_blank" rel="noopener" href="https://wa.me/${esc(String(S.whatsapp).replace(/\D/g,''))}?text=${encodeURIComponent('مرحباً، أنا '+n+' ورقم طلبي '+data.code)}">💬 كلمينا على واتساب</a>`:'';
  openOv(`<div class="ok"><div class="tick">✓</div><h2>تم استلام طلبك 🎉</h2><p style="color:var(--m)">رقم طلبك</p><div class="code">${esc(data.code)}</div><p>الإجمالي: <b>${esc(data.total)} ج.م</b><br>العربون: <b>${esc(data.deposit)} ج.م</b></p><p style="color:var(--m);margin-top:8px">هنراجع الإيصال ونأكد الطلب ونتواصل معاكي قريب. احتفظي برقم الطلب لتتبعه.</p><p style="margin-top:8px">🚚 مدة التوصيل المتوقعة: <b>${delTxt()}</b></p><div class="gap"><button class="bt" data-track>📦 تتبع الطلب</button>${wa}<button class="bt o" data-close>العودة للمتجر</button></div></div>`);
@@ -153,7 +153,7 @@ document.addEventListener('click',e=>{
  else if(d.trk!==undefined)track();
  else if(d.more!==undefined){page++;render()}
  else if(d.go!==undefined){const el=$(d.go);if(el)el.scrollIntoView({behavior:'smooth'})}
- else if(d.share!==undefined){const p=prods.find(x=>x.id===d.share);if(p)window.open('https://wa.me/?text='+encodeURIComponent(p.name+' - '+p.price+' ج.م\n'+location.href.split('#')[0]),'_blank')}
+ else if(d.share!==undefined){const p=prods.find(x=>x.id===d.share);if(p)window.open('https://wa.me/?text='+encodeURIComponent(p.name+' - '+p.price+' ج.م\n'+location.origin+location.pathname+'?p='+encodeURIComponent(p.id)),'_blank')}
  else if(d.wl!==undefined){closeDr();showWish()}
  else if(d.home!==undefined)goHome();
 });

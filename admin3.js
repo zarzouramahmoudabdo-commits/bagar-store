@@ -30,7 +30,7 @@ ACT.psave=async()=>{
  const row={category_id:$('pc').value||null,name:n,price:pr,old_price:parseFloat($('po').value)||null,stock:parseInt($('ps').value)||0,description:$('pd').value.trim(),sizes:split($('pz').value),colors:split($('pl').value),sort_order:parseInt($('px').value)||0,is_featured:$('f1').checked,is_new:$('f2').checked,is_sale:$('f3').checked};
  try{
   let pid=editId,start=0;
-  if(editId){const {error}=await db.from('products').update(row).eq('id',editId);if(error)throw error;const cur=PL.find(x=>x.id===editId);start=cur?cur.product_images.length:0}
+  if(editId){const {error}=await db.from('products').update(row).eq('id',editId);if(error)throw error;const cur=PL.find(x=>x.id===editId);start=cur?Math.max(-1,...cur.product_images.map(x=>x.sort_order||0))+1:0}
   else{const {data,error}=await db.from('products').insert(row).select().single();if(error)throw error;pid=data.id}
   let i=start;
   for(const f of files){const url=await upImg('product-images',f,'');const {error}=await db.from('product_images').insert({product_id:pid,url,sort_order:i++});if(error)throw error}

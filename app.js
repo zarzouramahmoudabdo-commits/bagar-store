@@ -7,7 +7,7 @@ const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const ar2en=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 let cats=[],prods=[],S={},cat='all',q='',sortBy='new',page=1,cart=ld('cart',[]),wish=ld('wish',[]),sel={size:'',color:''},qty=1,curP=null,isAdmin=false,ovOpen=false,ht=null;
 const PER=12;
-const delTxt=()=>S.delivery_text||'من أسبوع إلى 10 أيام';
+const delTxt=()=>esc(S.delivery_text||'من أسبوع إلى 10 أيام');
 const IC={
  back:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
  close:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -35,6 +35,8 @@ async function load(){
  (s.data||[]).forEach(r=>S[r.key]=r.value);
  cart=cart.filter(x=>prods.some(p=>p.id===x.id));wish=wish.filter(id=>prods.some(p=>p.id===id));
  applySettings();updCnt();render();
+ const pid=new URLSearchParams(location.search).get('p');
+ if(pid){history.replaceState(null,'',location.pathname);showProduct(pid)}
 }
 function applySettings(){
  const th=S.theme||{},hex=/^#[0-9a-f]{6}$/i,rs=document.documentElement.style;
@@ -61,12 +63,12 @@ function heroAuto(n){
 }
 function card(p){
  const im=imgs(p),d=disc(p),w=wish.includes(p.id),nc=(p.colors||[]).length;
- return `<article class="pc rv" data-p="${esc(p.id)}"><div class="im">${d?`<span class="bdg">-${d}%</span>`:''}${p.is_new?'<span class="bdg">جديد</span>':''}${p.stock<=0?'<span class="bdg so">نفدت</span>':''}<button class="hb${w?' on':''}" data-w="${esc(p.id)}" aria-label="المفضلة">${IC.heart}</button>${im[0]?`<img src="${esc(im[0])}" loading="lazy" alt="">`:'<div class="noimg">🛍️</div>'}${im[1]?`<img class="i2" src="${esc(im[1])}" loading="lazy" alt="">`:''}</div><h3>${esc(p.name)}</h3><div class="pp">${priceHtml(p)}</div><div class="pm">${nc>1?`🎨 ${nc} ألوان`:''}</div><button class="bt">اكتشف الآن</button></article>`;
+ return `<article class="pc rv" data-p="${esc(p.id)}"><div class="im">${d?`<span class="bdg">-${d}%</span>`:''}${p.is_new?'<span class="bdg">جديد</span>':''}${p.stock<=0?'<span class="bdg so">نفدت</span>':''}<button class="hb${w?' on':''}" data-w="${esc(p.id)}" aria-label="المفضلة">${IC.heart}</button>${im[0]?`<img src="${esc(im[0])}" loading="lazy" alt="${esc(p.name)}">`:'<div class="noimg">🛍️</div>'}${im[1]?`<img class="i2" src="${esc(im[1])}" loading="lazy" alt="">`:''}</div><h3>${esc(p.name)}</h3><div class="pp">${priceHtml(p)}</div><div class="pm">${nc>1?`🎨 ${nc} ألوان`:''}</div><button class="bt">اكتشف الآن</button></article>`;
 }
 const section=(t,list)=>`<section><h2 class="stt">${t}</h2><div class="grid">${list.map(card).join('')}</div></section>`;
 function render(){
  $('cats').innerHTML=cats.length?[{id:'all',name:'الكل'},...cats].map(c=>`<div class="cc${c.id===cat?' on':''}" data-c="${esc(c.id)}"><div class="ci">${c.image_url?`<img src="${esc(c.image_url)}" loading="lazy" alt="">`:(c.id==='all'?'✨':'🛍️')}</div><small>${esc(c.name)}</small></div>`).join(''):'';
- let list=prods.filter(p=>(cat==='all'||p.category_id===cat)&&(!q||(p.name+' '+(p.description||'')).toLowerCase().includes(q)));
+ let list=prods.filter(p=>(cat==='all'||p.category_id===cat)&&(!q||norm((p.name+' '+(p.description||'')).toLowerCase()).includes(norm(q))));
  if(sortBy==='low')list.sort((a,b)=>a.price-b.price);
  if(sortBy==='high')list.sort((a,b)=>b.price-a.price);
  const home=cat==='all'&&!q;
@@ -108,7 +110,7 @@ function showProduct(id){
  if(cl.length===1)sel.color=cl[0];
  const rel=prods.filter(x=>x.id!==p.id&&x.category_id===p.category_id).slice(0,8);
  openOv(`<div class="oh"><button class="ib" data-close aria-label="رجوع">${IC.back}</button><h2></h2><button class="ib hb2" data-w="${esc(p.id)}" aria-label="المفضلة">${IC.heart}</button><button class="ib" data-share="${esc(p.id)}" aria-label="مشاركة">${IC.share}</button></div>
- <div class="gal"><div class="gs" id="gs">${im.length?im.map(u=>`<img src="${esc(u)}" alt="">`).join(''):'<div class="noimg">🛍️</div>'}</div>${im.length>1?'<button class="ga l" data-gal="1">‹</button><button class="ga r" data-gal="-1">›</button>':''}</div>
+ <div class="gal"><div class="gs" id="gs">${im.length?im.map(u=>`<img src="${esc(u)}" alt="${esc(p.name)}">`).join(''):'<div class="noimg">🛍️</div>'}</div>${im.length>1?'<button class="ga l" data-gal="1">‹</button><button class="ga r" data-gal="-1">›</button>':''}</div>
  ${im.length>1?`<div class="ths" id="ths">${im.map((u,i)=>`<img src="${esc(u)}" class="${i?'':'on'}" data-th="${i}" alt="">`).join('')}</div>`:''}
  <div class="pi"><h1>${esc(p.name)}</h1><div class="pp">${priceHtml(p)} ${d?`<span class="dsc">-${d}%</span>`:''}</div>
  ${p.stock>0&&p.stock<=5?`<small style="color:#c0392b;font-weight:700">متبقي ${esc(p.stock)} قطع فقط 🔥</small>`:''}

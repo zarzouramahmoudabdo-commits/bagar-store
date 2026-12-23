@@ -15,7 +15,8 @@ async function rackCut(file){
  const c=document.createElement('canvas'),w=c.width=Math.round(bm.width*k),h=c.height=Math.round(bm.height*k),g=c.getContext('2d');
  g.drawImage(bm,0,0,w,h);
  const im=g.getImageData(0,0,w,h),d=im.data,seen=new Uint8Array(w*h),st=[];
- const add=p=>{if(!seen[p]){seen[p]=1;const i=p*4;if(d[i+3]<20||Math.min(d[i],d[i+1],d[i+2])>236){d[i+3]=0;st.push(p)}}};
+ const tr=[0,w-1,w*(h-1),w*h-1].some(p=>d[p*4+3]<20);
+ const add=p=>{if(!seen[p]){seen[p]=1;const i=p*4;if(d[i+3]<20||(!tr&&Math.min(d[i],d[i+1],d[i+2])>236)){d[i+3]=0;st.push(p)}}};
  for(let x=0;x<w;x++){add(x);add((h-1)*w+x)}
  for(let y=0;y<h;y++){add(y*w);add(y*w+w-1)}
  while(st.length){const p=st.pop(),x=p%w;if(x>0)add(p-1);if(x<w-1)add(p+1);if(p>=w)add(p-w);if(p<w*(h-1))add(p+w)}
